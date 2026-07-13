@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Imagination Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky-1: #e9f0ff;   /* soft periwinkle */
+    --sky-2: #fdeff8;   /* blush dawn */
+    --ink: #2b2456;     /* deep indigo text */
+    --ink-soft: #6f679c;
+    --sun: #ffc65c;     /* warm yellow */
+    --coral: #ff7a6b;
+    --mint: #37c8ab;
+    --blue: #6c8cff;
+    --editor: #241d43;  /* cozy code panel */
+    --card: #ffffff;
+    --card-edge: #ded6ff;
+    --display: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+    --body: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+
+  body {
+    font-family: var(--body);
+    color: var(--ink);
+    background:
+      radial-gradient(1000px 520px at 12% -8%, #fff4d9 0%, transparent 55%),
+      radial-gradient(900px 500px at 100% 0%, #dfeaff 0%, transparent 55%),
+      linear-gradient(160deg, var(--sky-1) 0%, var(--sky-2) 100%);
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  /* dreamy floating backdrop */
+  .sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .sky .blob {
+    position: absolute; border-radius: 50%;
+    filter: blur(6px); opacity: .45;
+    animation: drift var(--d, 22s) ease-in-out infinite alternate;
+  }
+  .sky .floater {
+    position: absolute; font-size: 34px; opacity: .5;
+    animation: drift var(--d, 26s) ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    from { transform: translate(0, 0) rotate(-4deg); }
+    to   { transform: translate(26px, -34px) rotate(6deg); }
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 22px clamp(14px, 3vw, 34px) 40px; }
+
+  header { text-align: center; margin-bottom: 8px; }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(32px, 5.4vw, 56px);
+    margin: 4px 0 4px;
+    letter-spacing: .3px;
+    background: linear-gradient(90deg, var(--coral), var(--sun), var(--mint), var(--blue), var(--coral));
+    background-size: 260%;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: shimmer 7s linear infinite;
+  }
+  @keyframes shimmer { to { background-position: 260% center; } }
+
+  .subtitle { color: var(--ink-soft); font-weight: 700; font-size: clamp(15px, 2vw, 20px); margin: 0 0 14px; }
+
+  .spark-line {
+    text-align: center; color: var(--ink-soft); font-weight: 700;
+    font-size: 15px; margin: 6px 0 12px;
+  }
+
+  /* example idea buttons */
+  .ideabar { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 0 0 22px; }
+  .idea {
+    font-family: var(--display); font-weight: 600; font-size: 16px;
+    color: var(--ink); cursor: pointer;
+    background: var(--card);
+    border: 2px solid var(--card-edge);
+    border-radius: 16px; padding: 10px 16px;
+    transition: transform .12s ease, box-shadow .2s ease, border-color .2s ease;
+    box-shadow: 0 5px 0 #e4ddff;
+  }
+  .idea:hover { transform: translateY(-2px); border-color: var(--blue); box-shadow: 0 9px 20px rgba(108,140,255,.25); }
+  .idea:active { transform: translateY(3px); box-shadow: 0 2px 0 #e4ddff; }
+  .idea:disabled { opacity: .45; cursor: wait; transform: none; }
+  .idea.ghost { background: transparent; border-style: dashed; border-color: var(--ink-soft); color: var(--ink-soft); box-shadow: none; }
+  .idea.ghost:hover { border-color: var(--coral); color: var(--coral); }
+
+  /* main split */
+  .lab { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .lab { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--card);
+    border: 2px solid var(--card-edge);
+    border-radius: 22px;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 18px 44px rgba(90,80,160,.20);
+    min-height: 460px;
+  }
+
+  .panel-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 13px 18px;
+    font-family: var(--display); font-weight: 600; font-size: 18px;
+    border-bottom: 2px solid var(--card-edge);
+  }
+  .panel-head.code { background: linear-gradient(180deg, #efeaff, #f7f4ff); }
+  .panel-head.live { background: linear-gradient(180deg, #eafaf5, #f4fffb); }
+  .panel-head .tag {
+    margin-left: auto; font-family: var(--mono); font-size: 12px; font-weight: 500;
+    color: var(--ink-soft); background: #fff; border: 1px solid var(--card-edge);
+    padding: 3px 9px; border-radius: 999px;
+  }
+
+  /* code editor */
+  #code {
+    flex: 1; width: 100%; resize: none; border: none; outline: none;
+    background: var(--editor); color: #f2eeff;
+    font-family: var(--mono); font-size: 16px; line-height: 1.7;
+    padding: 18px 20px; tab-size: 2;
+    caret-color: var(--sun);
+  }
+  #code::selection { background: rgba(108,140,255,.4); }
+
+  /* preview */
+  .preview-holder { flex: 1; position: relative; background: #fff; }
+  #preview { width: 100%; height: 100%; border: none; display: block; background: #fff; }
+
+  /* happy pop when an idea builds */
+  .pop {
+    position: absolute; inset: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 96px; opacity: 0;
+  }
+  .pop.go { animation: pop .9s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes pop {
+    0%   { opacity: 0; transform: scale(.4); }
+    40%  { opacity: 1; transform: scale(1.15); }
+    100% { opacity: 0; transform: scale(1.5); }
+  }
+
+  .hint {
+    text-align: center; color: var(--ink-soft); font-weight: 700;
+    margin: 22px auto 0; max-width: 720px; font-size: 15px; line-height: 1.6;
+  }
+  .hint b { color: var(--coral); }
+</style>
+</head>
+<body>
+  <div class="sky" id="sky"></div>
+
+  <div class="wrap">
+    <header>
+      <h1>🌈 Imagination Lab ✨</h1>
+      <p class="subtitle">Dream it, type it, and watch it come to life.</p>
+    </header>
+
+    <p class="spark-line">Need a spark? Tap one below and watch it build itself 👇</p>
+    <div class="ideabar" id="ideabar">
+      <button class="idea" data-idea="rainbow">🌈 Rainbow Word</button>
+      <button class="idea" data-idea="balloon">🎈 Bouncing Balloon</button>
+      <button class="idea" data-idea="stars">🌙 Starry Sky</button>
+      <button class="idea" data-idea="colorbtn">🎨 Color Splash</button>
+      <button class="idea" data-idea="rain">☔ Emoji Rain</button>
+      <button class="idea" data-idea="pet">🐣 Grow-a-Pet</button>
+      <button class="idea ghost" data-idea="starter">↺ Start Fresh</button>
+    </div>
+
+    <div class="lab">
+      <section class="panel">
+        <div class="panel-head code">
+          💡 Your Ideas
+          <span class="tag">the code</span>
+        </div>
+        <textarea id="code" spellcheck="false" autocomplete="off"></textarea>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head live">
+          🌟 What You Made
+          <span class="tag">live</span>
+        </div>
+        <div class="preview-holder">
+          <iframe id="preview" title="Live preview"></iframe>
+          <div class="pop" id="pop">🌟</div>
+        </div>
+      </section>
+    </div>
+
+    <p class="hint">
+      Change any words on the left and they come to life on the right — <b>instantly</b>.
+      Every coder starts by tinkering. What will you build? 💡
+    </p>
+  </div>
+
+<!-- Idea snippets. Closing script tags are written <\/script> so this block doesn't end early. -->
+<script>
+/* ============================================================
+   IDEAS — each one is a complete little page
+   ============================================================ */
+const IDEAS = {};
+
+IDEAS.starter = `<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body {
+    background: #eaf1ff;
+    color: #2b2456;
+    font-family: sans-serif;
+    text-align: center;
+    padding-top: 70px;
+  }
+  h1 { font-size: 54px; color: #ff7a6b; }
+  h2 { font-size: 22px; }
+  p  { font-size: 22px; }
+</style>
+</head>
+<body>
+
+  <h1>Kia Ora! 👋</h1>
+  <h2>I'm a Software Developer</h2>
+  <p>What can we make!?</p>
+
+</body>
+</html>`;
+
+IDEAS.rainbow = `<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body {
+    background: #fff;
+    text-align: center;
+    padding-top: 90px;
+    font-family: sans-serif;
+  }
+  h1 {
+    font-size: 92px;
+    font-weight: 900;
+    background: linear-gradient(90deg, red, orange, gold, green, blue, violet, red);
+    background-size: 200%;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: rainbow 3s linear infinite;
+  }
+  @keyframes rainbow {
+    to { background-position: 200%; }
+  }
+</style>
+</head>
+<body>
+
+  <h1>Mauri Ora!</h1>
+
+</body>
+</html>`;
+
+IDEAS.balloon = `<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body {
+    background: linear-gradient(#89d0ff, #eaf7ff);
+    text-align: center;
+    margin: 0;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #balloon {
+    font-size: 130px;
+    margin-top: 40px;
+    display: inline-block;
+    animation: bounce 1.2s ease-in-out infinite;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-160px); }
+  }
+</style>
+</head>
+<body>
+
+  <div id="balloon">🎈</div>
+
+</body>
+</html>`;
+
+IDEAS.stars = `<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body {
+    background: #0b1030;
+    color: white;
+    font-family: sans-serif;
+    text-align: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+  }
+  h1 { padding-top: 120px; font-size: 44px; }
+  .star {
+    position: absolute;
+    animation: twinkle 1.5s infinite alternate;
+  }
+  @keyframes twinkle {
+    from { opacity: 0.2; }
+    to   { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+  <h1>Manawatia a Matariki ✨</h1>
+
+  <script>
+    for (let i = 0; i < 80; i++) {
+      let s = document.createElement("div");
+      s.className = "star";
+      s.textContent = "⭐";
+      s.style.left = Math.random() * 100 + "%";
+      s.style.top = Math.random() * 100 + "%";
+      s.style.fontSize = (Math.random() * 20 + 8) + "px";
+      s.style.animationDelay = Math.random() * 2 + "s";
+      document.body.appendChild(s);
+    }
+  <\/script>
+
+</body>
+</html>`;
+
+IDEAS.colorbtn = `<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body {
+    text-align: center;
+    padding-top: 120px;
+    font-family: sans-serif;
+    transition: background 0.4s;
+  }
+  button {
+    font-size: 32px;
+    padding: 20px 40px;
+    border: none;
+    border-radius: 20px;
+    background: #ffc65c;
+    cursor: pointer;
+    box-shadow: 0 8px 0 #d99e28;
+  }
+  button:active { transform: translateY(6px); box-shadow: none; }
+</style>
+</head>
+<body>
+
+  <button onclick="splash()">Tap me! 🎨</button>
+
+  <script>
+    function splash() {
+      let hue = Math.random() * 360;
+      document.body.style.background = "hsl(" + hue + ", 85%, 68%)";
+    }
+  <\/script>
+
+</body>
+</html>`;
+
+IDEAS.rain = `<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body {
+    background: #10233d;
+    color: white;
+    font-family: sans-serif;
+    text-align: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+  }
+  h1 { padding-top: 40px; }
+  .drop {
+    position: absolute;
+    font-size: 40px;
+    top: -50px;
+    animation: fall 2.5s linear forwards;
+  }
+  @keyframes fall {
+    to { top: 110%; }
+  }
+</style>
+</head>
+<body>
+
+  <h1>Tap anywhere! 🌈</h1>
+
+  <script>
+    let emojis = ["⭐","🌈","🍭","💖","🦄","✨","🎈"];
+    document.body.onclick = function (e) {
+      for (let i = 0; i < 8; i++) {
+        let d = document.createElement("div");
+        d.className = "drop";
+        d.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        d.style.left = Math.random() * 100 + "%";
+        d.style.animationDelay = Math.random() * 0.6 + "s";
+        document.body.appendChild(d);
+        setTimeout(() => d.remove(), 3200);
+      }
+    };
+  <\/script>
+
+</body>
+</html>`;
+
+IDEAS.pet = `<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body {
+    background: linear-gradient(#ffe8f6, #e8f0ff);
+    font-family: sans-serif;
+    text-align: center;
+    padding-top: 40px;
+  }
+  #pet {
+    font-size: 90px;
+    cursor: pointer;
+    display: inline-block;
+    transition: transform 0.2s;
+  }
+  #pet:active { transform: scale(1.3); }
+  #msg { font-size: 26px; color: #b3247a; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+  <h1>Feed your pet! 🍎</h1>
+  <div id="pet" onclick="feed()">🐣</div>
+  <p id="msg">Tap me to feed me!</p>
+
+  <script>
+    let food = 0;
+    function feed() {
+      food = food + 1;
+      let pet = document.getElementById("pet");
+      pet.style.fontSize = (90 + food * 14) + "px";
+      if (food < 4)  document.getElementById("msg").textContent = "Yum! 😋";
+      if (food === 5) pet.textContent = "🐥";
+      if (food === 9) pet.textContent = "🐔";
+      if (food >= 9)  document.getElementById("msg").textContent = "All grown up! 🎉";
+    }
+  <\/script>
+
+</body>
+</html>`;
+
+
+/* ============================================================
+   ENGINE
+   ============================================================ */
+const code    = document.getElementById('code');
+const preview = document.getElementById('preview');
+const pop     = document.getElementById('pop');
+const buttons = document.querySelectorAll('.idea');
+
+let renderTimer = null;
+function render() { preview.srcdoc = code.value; }
+function renderSoon() { clearTimeout(renderTimer); renderTimer = setTimeout(render, 250); }
+
+// live update while the presenter types
+code.addEventListener('input', renderSoon);
+
+// Tab inserts spaces instead of leaving the box
+code.addEventListener('keydown', function (e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const s = this.selectionStart, en = this.selectionEnd;
+    this.value = this.value.slice(0, s) + '  ' + this.value.slice(en);
+    this.selectionStart = this.selectionEnd = s + 2;
+    renderSoon();
+  }
+});
+
+// the code "builds itself", then the result pops in
+let building = false;
+function buildIdea(text) {
+  if (building) return;
+  building = true;
+  buttons.forEach(b => b.disabled = true);
+  code.value = '';
+  let i = 0;
+  const chunk = 4, speed = 12;
+  (function step() {
+    i += chunk;
+    code.value = text.slice(0, i);
+    code.scrollTop = code.scrollHeight;
+    if (i < text.length) {
+      setTimeout(step, speed);
+    } else {
+      render();
+      pop.classList.remove('go');
+      void pop.offsetWidth;
+      pop.classList.add('go');
+      building = false;
+      buttons.forEach(b => b.disabled = false);
+    }
+  })();
+}
+
+buttons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const key = btn.getAttribute('data-idea');
+    if (IDEAS[key]) buildIdea(IDEAS[key]);
+  });
+});
+
+// gentle floating backdrop
+(function makeSky() {
+  const box = document.getElementById('sky');
+  const colors = ['#ffc65c', '#ff7a6b', '#37c8ab', '#6c8cff', '#c9a7ff'];
+  let html = '';
+  for (let i = 0; i < 7; i++) {
+    const size = Math.random() * 120 + 80;
+    const x = Math.random() * 100, y = Math.random() * 100;
+    const d = (Math.random() * 12 + 16).toFixed(1);
+    const c = colors[i % colors.length];
+    html += '<div class="blob" style="width:' + size + 'px;height:' + size +
+            'px;left:' + x + '%;top:' + y + '%;background:' + c + ';--d:' + d + 's"></div>';
+  }
+  ['☁️','🎈','🚀','🌈'].forEach((e, i) => {
+    const x = Math.random() * 90, y = Math.random() * 80;
+    const d = (Math.random() * 12 + 20).toFixed(1);
+    html += '<div class="floater" style="left:' + x + '%;top:' + y + '%;--d:' + d + 's">' + e + '</div>';
+  });
+  box.innerHTML = html;
+})();
+
+// open on the friendly starter
+code.value = IDEAS.starter;
+render();
+</script>
+</body>
+</html>
